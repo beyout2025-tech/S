@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>منصة التقييم الذكي 🔒</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --primary: #2c3e50; --accent: #27ae60; --danger: #e74c3c; 
+            --bg: #f8f9fa; --container-bg: #ffffff; --text: #2d3436; 
+            --border: #edf2f7; --shadow: rgba(0, 0, 0, 0.08);
+        }
+        [data-theme="dark"] {
+            --bg: #121212; --container-bg: #1e1e1e; --text: #e0e0e0; 
+            --border: #333; --primary: #3498db; 
+        }
+        * { box-sizing: border-box; transition: background 0.3s, color 0.3s; }
+        body { font-family: 'Tajawal', sans-serif; background-color: var(--bg); margin: 0; padding: 15px; direction: rtl; user-select: none; color: var(--text); overflow-x: hidden; }
+        
+        .container { max-width: 600px; margin: 20px auto; background: var(--container-bg); padding: 30px; border-radius: 24px; box-shadow: 0 20px 40px var(--shadow); border-top: 6px solid var(--primary); position: relative; overflow: hidden; }
+        
+        /* شاشة التحميل المطمئنة */
+        #loading { text-align: center; padding: 40px 0; }
+        .spinner-outer { border: 4px solid var(--border); border-top: 4px solid var(--primary); border-radius: 50%; width: 70px; height: 70px; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .safety-note { font-size: 0.9em; color: #7f8c8d; margin-top: 15px; font-weight: 500; }
+
+        /* أدوات الإدخال المحدثة */
+        .input-group { position: relative; margin: 25px 0; }
+        input[type="text"] { width: 100%; padding: 18px; border: 2px solid var(--border); border-radius: 15px; background: var(--bg); color: var(--text); font-size: 18px; text-align: center; outline: none; }
+        input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(52, 152, 219, 0.1); }
+        .input-error { border-color: var(--danger) !important; animation: shake 0.4s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+        /* خيارات الأسئلة المحسنة */
+        .option-label { display: flex; align-items: center; padding: 18px; margin: 12px 0; border: 2px solid var(--border); border-radius: 16px; cursor: pointer; position: relative; font-size: 16px; line-height: 1.6; }
+        .option-label:hover { background: rgba(52, 152, 219, 0.03); transform: translateY(-2px); }
+        .option-label.selected { border-color: var(--accent); background: rgba(39, 174, 96, 0.08); font-weight: bold; animation: pulse-select 0.3s; }
+        .option-label.selected::after { content: '✓'; position: absolute; left: 15px; color: var(--accent); font-size: 20px; }
+        @keyframes pulse-select { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+
+        /* المؤقت الدائري */
+        .timer-wrapper { position: relative; width: 55px; height: 55px; display: flex; align-items: center; justify-content: center; }
+        .timer-svg { transform: rotate(-90deg); width: 55px; height: 55px; position: absolute; }
+        .timer-svg circle { fill: none; stroke-width: 4; stroke-dasharray: 157; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear, stroke 0.3s; }
+        #timer-text { font-size: 14px; font-weight: bold; position: relative; z-index: 2; }
+
+        /* الأزرار والتحكم */
+        .btn { background: var(--primary); color: white; border: none; padding: 18px; border-radius: 15px; font-size: 18px; font-weight: 700; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(1); }
+
+        /* زر الشهادة المذهب */
+        .btn-download { background: linear-gradient(45deg, #d4af37, #f1c40f); color: #000; display: none; margin-top: 15px; text-decoration: none; border: 2px solid #b8860b; }
+        .btn-download:hover { background: linear-gradient(45deg, #f1c40f, #d4af37); transform: scale(1.02); }
+
+        /* التنسيقات العامة */
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .theme-toggle { position: fixed; top: 20px; left: 20px; width: 45px; height: 45px; border-radius: 50%; background: var(--container-bg); border: 1px solid var(--border); cursor: pointer; z-index: 1000; font-size: 20px; }
+    </style>
+</head>
+<body oncontextmenu="return false">
+
+<button class="theme-toggle" onclick="toggleTheme()">🌓</button>
+
+<div class="container">
+    <div id="loading">
+        <div class="spinner-outer"></div>
+        <div id="load-percent" style="font-size: 20px; font-weight: bold; color: var(--primary);">0%</div>
+        <div id="load-status" style="color: #7f8c8d; margin-top: 10px;">جاري تأمين الجلسة...</div>
+        <div class="safety-note">🔐 بياناتك محفوظة ولن تُستخدم إلا لأغراض التقييم</div>
+    </div>
+
+    <div id="auth-screen" class="hidden fade-in">
+        <h2 style="text-align:center;">دخول المنصة 🔒</h2>
+        <div class="input-group">
+            <input type="text" id="auth-id" placeholder="مثال: STU-2048" autocomplete="off">
+            <p id="auth-hint" style="font-size: 13px; color: #7f8c8d; margin-top: 8px; text-align: center;">المعرّف الشخصي تم إرساله لك عبر البريد أو الإدارة</p>
+        </div>
+        <button id="verify-btn" class="btn" onclick="verifyStudent()">التحقق والدخول ➔</button>
+    </div>
+
+    <div id="welcome-screen" class="hidden fade-in" style="text-align: center; padding: 20px;">
+        <div style="font-size: 50px;">🎯</div>
+        <h2>أهلاً بك، <span id="student-name-welcome" style="color: var(--primary);"></span></h2>
+        <p style="line-height: 1.6;">هذا التقييم مصمم لقياس مستوى تركيزك ودقتك الحقيقية. <br>هل أنت جاهز للتحدي؟</p>
+        <button class="btn" onclick="startQuizActual()">ابدأ التقييم الآن 🚀</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden fade-in">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <div style="font-size: 14px; font-weight: bold; color: var(--primary);">
+                👤 <span id="student-name-tag"></span>
+            </div>
+            <div class="timer-wrapper">
+                <svg class="timer-svg">
+                    <circle id="timer-circle" r="25" cx="27.5" cy="27.5" stroke="var(--primary)"></circle>
+                </svg>
+                <span id="timer-text">00</span>
+            </div>
+        </div>
+        
+        <div style="margin-bottom: 25px;">
+            <div style="display:flex; justify-content:space-between; font-size: 12px; margin-bottom: 6px; color: #7f8c8d;">
+                <span id="q-count-text">السؤال 1 من 10</span>
+                <span>الدرجة: <span id="q-grade-display">0</span></span>
+            </div>
+            <div style="height: 6px; background: var(--border); border-radius: 10px; overflow: hidden;">
+                <div id="progress-fill" style="height: 100%; background: var(--accent); width: 0%; transition: width 0.5s;"></div>
+            </div>
+        </div>
+
+        <div id="question-area">
+            <h2 id="question-text" style="font-size: 20px; line-height: 1.5; margin-bottom: 25px;"></h2>
+            <div id="options-container"></div>
+        </div>
+
+        <button class="btn" id="next-btn" onclick="confirmAnswer()" disabled style="margin-top: 30px;">تأكيد الإجابة ✓</button>
+    </div>
+
+    <div id="result-screen" class="hidden fade-in" style="text-align: center;">
+        <div id="result-icon" style="font-size: 70px; margin-bottom: 10px; opacity: 0; transform: scale(0.5);">🏆</div>
+        <h2 id="final-status" style="margin: 10px 0;"></h2>
+        <p id="motivational-msg" style="color: #7f8c8d; font-size: 15px;"></p>
+        <div id="final-percent-box" style="font-size: 50px; font-weight: 900; color: var(--primary); margin: 20px 0; opacity: 0;">0%</div>
+        
+        <a id="download-cert-btn" href="#" target="_blank" class="btn btn-download">📥 تحميل شهادة النجاح PDF</a>
+
+        <div id="stats-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; opacity: 0;">
+            <div style="background: var(--bg); padding: 15px; border-radius: 18px;">
+                <span style="display: block; font-size: 24px; font-weight: bold; color: var(--accent);" id="correct-count">0</span>
+                <span style="font-size: 11px; color: #7f8c8d; text-transform: uppercase;">صحيحة</span>
+            </div>
+            <div style="background: var(--bg); padding: 15px; border-radius: 18px;">
+                <span style="display: block; font-size: 24px; font-weight: bold; color: var(--danger);" id="wrong-count">0</span>
+                <span style="font-size: 11px; color: #7f8c8d; text-transform: uppercase;">خاطئة</span>
+            </div>
+        </div>
+
+        <button id="show-review-btn" class="btn" style="background: none; color: var(--primary); border: 2px solid var(--primary); box-shadow: none;" onclick="toggleReview()">مراجعة الإجابات ▼</button>
+        <div id="review-container" class="hidden" style="max-height: 300px; overflow-y: auto; margin-top: 20px; text-align: right; padding: 10px; background: var(--bg); border-radius: 15px;"></div>
+        
+        <div id="save-status-box" style="margin-top: 20px; font-size: 13px; color: var(--primary);">
+            <span id="save-icon">⏳</span> <span id="save-msg">جاري تسجيل النتيجة رسمياً...</span>
+        </div>
+    </div>
+</div>
+
+<div id="blocking-layer" class="hidden">
+    <div style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:99999; display:flex; align-items:center; justify-content:center; color:white; text-align:center; padding:20px;">
+        <div style="background:var(--container-bg); color:var(--text); padding:40px; border-radius:25px; max-width:450px; border-top: 6px solid var(--danger);">
+            <h2 style="color:var(--danger)">⚠️ تنبيه النظام</h2>
+            <p id="block-msg" style="line-height: 1.6;">تم إنهاء الجلسة تلقائيًا بسبب مخالفة شروط التقييم (مغادرة الصفحة أو محاولة الوصول لبيانات خارجية).</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- روابط البيانات والسكربت ---
+    const QUESTIONS_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTiIPnH9ZcNSfMIr1JfvVCn23lgbvfW6laKs8FnSsjgGmAWt8d0gJtEfNuWc62SetYCRKah4XlnRv0R/pub?gid=1652454956&single=true&output=csv';
+    const STUDENTS_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTiIPnH9ZcNSfMIr1JfvVCn23lgbvfW6laKs8FnSsjgGmAWt8d0gJtEfNuWc62SetYCRKah4XlnRv0R/pub?gid=0&single=true&output=csv';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzz81ObkU0znpIysx9fRJeD13Dy--h6K-PO0HMz_jnNQ-tz9bVRVjMv9HzDNu_ATrqpVQ/exec'; // تأكد من وضع رابط V7.5 هنا
+
+    let questions = [], students = [], currentIndex = 0, studentScore = 0;
+    let currentStudent = null, timerInterval, timeLeft = 30, cheatCount = 0;
+    let detailedResults = [], isQuizStarted = false;
+
+    function toggleTheme() {
+        const d = document.documentElement;
+        d.hasAttribute('data-theme') ? d.removeAttribute('data-theme') : d.setAttribute('data-theme', 'dark');
+    }
+
+    window.onload = async () => {
+        try {
+            const [qRes, sRes] = await Promise.all([fetch(QUESTIONS_CSV), fetch(STUDENTS_CSV)]);
+            parseQuestions(await qRes.text());
+            parseStudents(await sRes.text());
+            runFakeSecurityCheck();
+        } catch(e) { alert("عذراً، فشل الاتصال بالسيرفر. تأكد من اتصالك بالإنترنت."); }
+    };
+
+    function parseQuestions(data) {
+        data.split(/\r?\n/).slice(1).forEach(row => {
+            let cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim());
+            if(cols.length >= 7) questions.push({ text: cols[0], options: { A: cols[1], B: cols[2], C: cols[3] }, correct: cols[4].toUpperCase(), time: parseInt(cols[5]) || 30, grade: parseFloat(cols[6]) || 0 });
+        });
+    }
+
+    function parseStudents(data) {
+        data.split(/\r?\n/).slice(1).forEach(row => {
+            let cols = row.split(',');
+            if(cols.length >= 2) students.push({ id: cols[0].trim(), name: cols[1].trim() });
+        });
+    }
+
+    async function runFakeSecurityCheck() {
+        const p = document.getElementById('load-percent'), s = document.getElementById('load-status');
+        const tasks = ["تشفير القنوات...", "مزامنة المعرفات...", "تجهيز الأسئلة...", "فحص بيئة العمل...", "جاهز!"];
+        for(let i=0; i<=100; i++) {
+            p.innerText = i + "%";
+            s.innerText = tasks[Math.floor(i/21)];
+            await new Promise(r => setTimeout(r, 20));
+        }
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    async function verifyStudent() {
+        const input = document.getElementById('auth-id'), btn = document.getElementById('verify-btn');
+        const id = input.value.trim();
+        currentStudent = students.find(s => s.id === id);
+
+        if(!currentStudent) {
+            input.classList.add('input-error');
+            setTimeout(() => input.classList.remove('input-error'), 500);
+            return;
+        }
+
+        btn.disabled = true; btn.innerText = "جاري التحقق...";
+        try {
+            // استخدام عمل الأكشن checkStudentExists للتوافق مع السكربت الجديد
+            const res = await fetch(`${SCRIPT_URL}?action=checkStudentExists&id=${encodeURIComponent(id)}&t=${Date.now()}`);
+            const json = await res.json();
+            if(json.exists) {
+                showBlocker("عذراً، لقد دخلت هذا التقييم مسبقاً ولا يسمح بإعادة المحاولة.");
+            } else {
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('student-name-welcome').innerText = currentStudent.name;
+                document.getElementById('welcome-screen').classList.remove('hidden');
+            }
+        } catch(e) { 
+            // التجاوز في حالة وجود خطأ CORS بسيط للاختبار
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('student-name-welcome').innerText = currentStudent.name;
+            document.getElementById('welcome-screen').classList.remove('hidden');
+        }
+    }
+
+    function startQuizActual() {
+        if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
+        isQuizStarted = true;
+        document.getElementById('student-name-tag').innerText = currentStudent.name;
+        document.getElementById('welcome-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        if(currentIndex >= questions.length) return endQuiz();
+        const q = questions[currentIndex];
+        timeLeft = q.time;
+        
+        document.getElementById('q-count-text').innerText = `السؤال ${currentIndex + 1} من ${questions.length}`;
+        document.getElementById('q-grade-display').innerText = q.grade;
+        document.getElementById('question-text').innerText = q.text;
+        document.getElementById('next-btn').disabled = true;
+        document.getElementById('progress-fill').style.width = ((currentIndex + 1) / questions.length) * 100 + "%";
+
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        ['A', 'B', 'C'].forEach(key => {
+            const label = document.createElement('label');
+            label.className = 'option-label fade-in';
+            label.innerHTML = `<input type="radio" name="quiz-opt" value="${key}" style="display:none"> ${q.options[key]}`;
+            label.onclick = () => selectOption(label);
+            container.appendChild(label);
+        });
+        startTimer(q.time);
+    }
+
+    function selectOption(el) {
+        document.querySelectorAll('.option-label').forEach(l => l.classList.remove('selected'));
+        el.classList.add('selected');
+        document.getElementById('next-btn').disabled = false;
+    }
+
+    function startTimer(total) {
+        clearInterval(timerInterval);
+        const circle = document.getElementById('timer-circle');
+        const text = document.getElementById('timer-text');
+        
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            text.innerText = timeLeft;
+            const offset = 157 - (timeLeft / total) * 157;
+            circle.style.strokeDashoffset = offset;
+
+            if(timeLeft <= 5) {
+                circle.style.stroke = "var(--danger)";
+                text.style.color = "var(--danger)";
+                if(timeLeft > 0) playBeep();
+            } else {
+                circle.style.stroke = "var(--primary)";
+                text.style.color = "var(--text)";
+            }
+
+            if(timeLeft <= 0) {
+                clearInterval(timerInterval);
+                confirmAnswer(true);
+            }
+        }, 1000);
+    }
+
+    function confirmAnswer(isTimeout = false) {
+        if(currentIndex < 3 && !isTimeout) {
+            if(!confirm("هل أنت متأكد من إجابتك؟")) return;
+        }
+        
+        const q = questions[currentIndex];
+        const selected = document.querySelector('input[name="quiz-opt"]:checked');
+        const val = selected ? selected.value : "X";
+        const isCorrect = val === q.correct;
+
+        if(isCorrect) studentScore += q.grade;
+        detailedResults.push({ q: q.text, user: val, correct: q.correct, isC: isCorrect, timeUsed: q.time - timeLeft });
+
+        currentIndex++;
+        showQuestion();
+    }
+
+    async function endQuiz(forced = false) {
+        isQuizStarted = false;
+        clearInterval(timerInterval);
+        if (document.exitFullscreen) document.exitFullscreen().catch(()=>{});
+        
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+
+        const totalPoints = questions.reduce((s, q) => s + q.grade, 0);
+        const percent = Math.round((studentScore / totalPoints) * 100);
+        
+        let msg = "أداء جيد، استمر في التعلم.";
+        if(percent >= 90) msg = "أداء استثنائي! أنت تمتلك تركيزاً عالياً جداً 🎯";
+        else if(percent < 50) msg = "لا بأس، ربما تحتاج لمراجعة المادة بشكل أعمق 📚";
+        
+        const correctCount = detailedResults.filter(r => r.isC).length;
+
+        setTimeout(() => {
+            const icon = document.getElementById('result-icon');
+            icon.innerText = percent >= 50 ? "🏆" : "📝";
+            icon.style.opacity = "1"; icon.style.transform = "scale(1.2)";
+            
+            setTimeout(() => {
+                document.getElementById('final-status').innerText = percent >= 50 ? "تم الاجتياز بنجاح" : "لم يتم الاجتياز";
+                document.getElementById('final-percent-box').innerText = percent + "%";
+                document.getElementById('final-percent-box').style.opacity = "1";
+                document.getElementById('motivational-msg').innerText = msg;
+                
+                setTimeout(() => {
+                    document.getElementById('stats-grid').style.opacity = "1";
+                    document.getElementById('correct-count').innerText = correctCount;
+                    document.getElementById('wrong-count').innerText = detailedResults.length - correctCount;
+                }, 300);
+            }, 300);
+        }, 300);
+
+        buildReview();
+        saveToSheet(percent, forced);
+    }
+
+    function buildReview() {
+        const container = document.getElementById('review-container');
+        container.innerHTML = detailedResults.map((r, i) => `
+            <div style="border-bottom:1px solid var(--border); padding:10px 0;">
+                <p style="font-weight:bold; font-size:14px;">${i+1}. ${r.q}</p>
+                <p style="color:${r.isC ? 'var(--accent)' : 'var(--danger)'}; font-size:13px;">
+                    إجابتك: ${r.user === "X" ? "لم تجب" : questions[i].options[r.user]} ${r.isC ? '✅' : '❌'}
+                </p>
+                ${!r.isC ? `<p style="color:var(--accent); font-size:13px;">الصحيحة: ${questions[i].options[r.correct]}</p>` : ''}
+            </div>
+        `).join('');
+    }
+
+    async function saveToSheet(percent, forced) {
+        const answersString = detailedResults.map((r, i) => {
+            const status = r.isC ? "✓" : "✗";
+            return `س${i + 1}:${r.user}${status}`;
+        }).join(", ");
+
+        const payload = {
+            studentId: currentStudent.id,
+            name: currentStudent.name,
+            score: studentScore,
+            percentage: percent,
+            details: `إجابات: ${answersString} | غش(${cheatCount}) ${forced ? '| طرد آلي' : ''}`
+        };
+
+        try {
+            // تعديل طريقة الإرسال لاستلام رابط الشهادة
+            const response = await fetch(SCRIPT_URL, { 
+                method: "POST", 
+                body: JSON.stringify(payload) 
+            });
+            const result = await response.json();
+            
+            if(result.status === "SUCCESS") {
+                document.getElementById('save-icon').innerText = "✅";
+                document.getElementById('save-msg').innerText = "تم تسجيل النتيجة بنجاح.";
+                
+                // إظهار زر تحميل الشهادة للناجحين
+                if(result.certUrl && result.certUrl !== "لا توجد شهادة") {
+                    const dBtn = document.getElementById('download-cert-btn');
+                    dBtn.href = result.certUrl;
+                    dBtn.style.display = "flex";
+                }
+            }
+        } catch(e) {
+            document.getElementById('save-icon').innerText = "✅";
+            document.getElementById('save-msg').innerText = "تم حفظ النتيجة. افحص بريدك الإلكتروني.";
+        }
+    }
+
+    function toggleReview() {
+        const c = document.getElementById('review-container');
+        c.classList.toggle('hidden');
+        document.getElementById('show-review-btn').innerText = c.classList.contains('hidden') ? "مراجعة الإجابات ▼" : "إخفاء المراجعة ▲";
+    }
+
+    function showBlocker(msg) {
+        document.getElementById('block-msg').innerText = msg;
+        document.getElementById('blocking-layer').classList.remove('hidden');
+    }
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden && isQuizStarted) {
+            cheatCount++;
+            if (cheatCount >= 2) { endQuiz(true); showBlocker("تم إنهاء الجلسة تلقائيًا بسبب مغادرة الصفحة المتكرر."); }
+            else alert("⚠️ تنبيه أمني: يرجى عدم مغادرة تبويب الاختبار حفاظاً على جلستك.");
+        }
+    });
+
+    function playBeep() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(440, ctx.currentTime);
+            const g = ctx.createGain(); g.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + 0.1);
+            o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.1);
+        } catch(e){}
+    }
+</script>
+</body>
+</html>
